@@ -31,6 +31,8 @@ Dikembangkan untuk proyek kelompok mata kuliah Pembelajaran Mesin untuk Data Med
 
 ## Memasang dan menjalankan
 
+Panduan langkah demi langkah untuk pengguna awam: [docs/CARA-DOWNLOAD.md](docs/CARA-DOWNLOAD.md).
+
 Butuh **Python 3.10 atau lebih baru** ([unduh](https://www.python.org/downloads/)). Saat memasang di Windows, centang *Add Python to PATH*.
 
 ### Cara cepat
