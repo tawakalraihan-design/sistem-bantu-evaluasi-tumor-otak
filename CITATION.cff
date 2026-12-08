@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Bila memakai perangkat lunak ini, mohon sitasi sebagai berikut."
+title: "Sistem Bantu Evaluasi Tumor Otak pada MRI"
+abstract: "Prototipe penelitian untuk mengukur tumor dan edema dari MRI otak, menghitung fitur lokasi, jumlah lesi, dan luas edema, lalu mengklasifikasikan jenis tumor dalam dua tahap."
+type: software
+version: 0.1.0
+date-released: 2026-12-08
+license: MIT
+authors:
+  - family-names: Tawakkal
+    given-names: Raihan Achmad
+    affiliation: "Teknologi Kedokteran, Institut Teknologi Sepuluh Nopember"
+  - family-names: Anjani
+    given-names: Tabina Rachmalia
+    affiliation: "Teknologi Kedokteran, Institut Teknologi Sepuluh Nopember"
+  - family-names: Zhafif
+    given-names: Raissa Omar
+    affiliation: "Teknologi Kedokteran, Institut Teknologi Sepuluh Nopember"
+keywords:
+  - brain tumor
+  - MRI
+  - machine learning
+  - segmentation
+  - BraTS

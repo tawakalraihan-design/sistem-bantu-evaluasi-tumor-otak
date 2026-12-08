@@ -1,0 +1,10 @@
+# Kebutuhan untuk menjalankan aplikasi
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.3
+joblib>=1.3
+pillow>=10.0
+starlette>=0.37
+uvicorn>=0.27
+python-multipart>=0.0.9
+nibabel>=5.0

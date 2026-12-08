@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Data hasil analisis dan data pasien: JANGAN diunggah
+data/
+*.nii
+*.nii.gz
+!sample_data/**/*.nii.gz
+*.dcm
+
+# Model terlatih berukuran besar: bagikan lewat GitHub Releases
+models/*.joblib
+models/*.pth
+models/nnunet/
+
+# Editor dan sistem operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,18 @@
+# Catatan Perubahan
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
+
+## [Belum dirilis]
+
+## [0.1.0] - 2026-12-08
+### Ditambahkan
+- Prototipe pertama: unggah MRI NIfTI (T1c wajib, FLAIR/T2 opsional).
+- Segmentasi baseline klasik, mask unggahan (konvensi BraTS atau biner), dan jalur nnU-Net eksperimental.
+- Ekstraksi 11 fitur klinis: jumlah lesi, volume dan diameter tumor, volume dan rasio edema, jarak ke permukaan otak, lokasi relatif, heterogenitas T1c, dan midline shift.
+- Pengukuran midline shift dengan tiga landmark pada irisan aksial.
+- Klasifikasi dua tahap (primer/sekunder, lalu jenis tumor primer) dengan kelas "Lainnya" berbasis ambang keyakinan.
+- Penjelasan kontribusi fitur per kasus.
+- Penampil irisan aksial, koronal, sagital dengan overlay segmentasi.
+- Riwayat kasus, catatan telaah, ekspor JSON/CSV, dan cetak PDF.
+- Empat data contoh MRI sintetis (phantom).
+- Skrip ekstraksi fitur dari dataset berlabel dan pelatihan ulang model.
