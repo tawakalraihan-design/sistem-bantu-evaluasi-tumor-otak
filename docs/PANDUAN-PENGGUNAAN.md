@@ -36,7 +36,7 @@ Aplikasi ini membantu mengevaluasi tumor otak dari MRI. Aplikasi mengukur tumor 
 
 ### 2.1 Kebutuhan
 
-- Python 3.10 atau lebih baru. Saat memasang di Windows, centang **Add Python to PATH**.
+- Windows: tidak perlu memasang Python. Bila belum ada, `run.bat` memasang Python 3.12 ke folder `tools\` di dalam folder aplikasi. macOS/Linux: Python 3.10 atau lebih baru.
 - Berkas MRI format NIfTI (`.nii` atau `.nii.gz`). Tanpa data sendiri, aplikasi tetap bisa dicoba dengan data contoh.
 - Internet hanya dibutuhkan saat pertama kali menjalankan aplikasi untuk memasang paket.
 
@@ -341,9 +341,10 @@ Rincian lengkap, termasuk memasang nnU-Net, ada di `docs/MENGGANTI-MODEL.md`.
 
 | Masalah | Penyebab | Solusi |
 |---|---|---|
-| `'python' is not recognized` | Python belum masuk PATH | Pasang ulang Python dan centang *Add Python to PATH* |
+| `'py' is not recognized` atau *Python was not found* | `run.bat` versi lama (0.3.0 ke bawah) | Unduh versi terbaru; `run.bat` baru memasang Python sendiri |
+| *Persiapan gagal* | Internet terputus saat persiapan pertama | Sambungkan internet, jalankan `run.bat` lagi |
 | Windows SmartScreen menahan `run.bat` | Berkas dari internet | Klik *More info › Run anyway* |
-| Pemasangan paket gagal | Internet terputus | Hapus folder `.venv`, sambungkan internet, jalankan `run.bat` lagi |
+| Pemasangan paket gagal | Internet terputus | Sambungkan internet, jalankan `run.bat` lagi (folder `.venv` yang rusak dihapus otomatis) |
 | Halaman *Server tidak dapat dihubungi* | Jendela hitam tertutup | Jalankan `run.bat` lagi, lalu muat ulang browser |
 | *Berkas harus berformat .nii atau .nii.gz* | Berkas DICOM, JPG, atau PNG | Konversi ke NIfTI dengan dcm2niix atau 3D Slicer |
 | *Ukuran FLAIR berbeda dengan T1c* | Sekuens belum sejajar | Registrasi di 3D Slicer |

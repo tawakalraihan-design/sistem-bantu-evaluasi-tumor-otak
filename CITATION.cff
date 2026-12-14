@@ -3,7 +3,7 @@ message: "Bila memakai perangkat lunak ini, mohon sitasi sebagai berikut."
 title: "Sistem Bantu Evaluasi Tumor Otak pada MRI"
 abstract: "Prototipe penelitian untuk mengukur tumor dan edema dari MRI otak, menghitung fitur lokasi, jumlah lesi, dan luas edema, lalu mengklasifikasikan jenis tumor dalam dua tahap."
 type: software
-version: 0.3.0
+version: 0.3.1
 date-released: 2026-12-14
 license: MIT
 authors:

@@ -4,6 +4,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Belum dirilis]
 
+## [0.3.1] - 2026-12-14
+### Diperbaiki
+- `run.bat` tidak lagi gagal di laptop tanpa Python (*'py' is not recognized* / *Python was not found*). Bila Python 3.10+ tidak ditemukan, `run.bat` memasang Python 3.12 dan paket aplikasi ke folder `tools\` di dalam folder aplikasi memakai uv, tanpa mengubah PATH atau pengaturan Windows.
+- `run.bat` mengenali alias Microsoft Store sebagai "Python belum ada", menghapus `.venv` yang setengah jadi, dan menampilkan langkah perbaikan dalam bahasa Indonesia bila persiapan gagal.
+
 ## [0.3.0] - 2026-12-14
 ### Ditambahkan
 - Mode presentasi alur proses 1–10 (diadaptasi dari pola EMG Squat Lab): tab per proses dengan presenter, panel PROSES N dengan sub-langkah, grafik per langkah, kartu penjelasan, kotak hijau "Yang saya jelaskan", navigasi Maju/Mundur dan tombol panah, Dasar teori, dan glosarium Istilah.

@@ -2,11 +2,10 @@
 
 Panduan ini untuk siapa saja yang ingin mencoba aplikasi, termasuk yang belum pernah memakai GitHub atau Python.
 
-## Langkah 1. Pasang Python (sekali saja)
+## Langkah 1. Python (Windows: otomatis)
 
-1. Buka https://www.python.org/downloads/ lalu unduh Python versi 3.10 atau lebih baru.
-2. Jalankan pemasangnya. **Di Windows, centang kotak "Add Python to PATH"** di layar pertama, lalu klik *Install Now*.
-3. Untuk mengecek, buka Command Prompt dan ketik `python --version`. Harus muncul `Python 3.x.x`.
+- **Windows:** lewati langkah ini. Bila Python 3.10+ belum terpasang, `run.bat` mengunduh Python sendiri ke folder `tools\` di dalam folder aplikasi saat pertama kali dijalankan (butuh internet, sekitar 2–5 menit).
+- **macOS/Linux:** pasang Python 3.10 atau lebih baru dari https://www.python.org/downloads/. Cek dengan `python3 --version`.
 
 ## Langkah 2. Unduh aplikasi
 
@@ -46,9 +45,10 @@ Untuk data sendiri, siapkan MRI format `.nii` atau `.nii.gz` (minimal T1 dengan 
 
 | Masalah | Solusi |
 |---|---|
-| `'python' is not recognized` | Python belum masuk PATH. Pasang ulang Python dan centang "Add Python to PATH". |
+| `'py' is not recognized` atau *Python was not found* | Muncul pada `run.bat` versi lama (0.3.0 ke bawah). Unduh versi terbaru; `run.bat` baru memasang Python sendiri. |
+| *Persiapan gagal* | Pastikan internet tersambung, lalu jalankan `run.bat` lagi. Bila tetap gagal, pasang Python dari python.org dan centang "Add python.exe to PATH". |
 | Windows SmartScreen menahan `run.bat` | Klik **More info › Run anyway**. |
-| Pemasangan paket gagal | Pastikan internet tersambung, hapus folder `.venv`, lalu jalankan `run.bat` lagi. |
+| Pemasangan paket gagal | Pastikan internet tersambung, lalu jalankan `run.bat` lagi. Folder `.venv` yang rusak dihapus otomatis. |
 | Browser tidak terbuka | Buka manual `http://127.0.0.1:8000`. |
 | Port 8000 sudah dipakai | Jalankan `python -m evaltumor --port 8080` dari dalam virtual environment. |
 

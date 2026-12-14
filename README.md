@@ -37,7 +37,7 @@ Dikembangkan untuk proyek kelompok mata kuliah Pembelajaran Mesin untuk Data Med
 
 Panduan langkah demi langkah untuk pengguna awam: [docs/CARA-DOWNLOAD.md](docs/CARA-DOWNLOAD.md).
 
-Butuh **Python 3.10 atau lebih baru** ([unduh](https://www.python.org/downloads/)). Saat memasang di Windows, centang *Add Python to PATH*.
+Di **Windows tidak perlu memasang Python sendiri**: bila Python 3.10+ belum ada, `run.bat` mengunduh Python ke folder `tools\` di dalam folder aplikasi (lewat [uv](https://docs.astral.sh/uv/)), tanpa mengubah pengaturan Windows. Di macOS/Linux butuh **Python 3.10 atau lebih baru** ([unduh](https://www.python.org/downloads/)).
 
 ### Cara cepat
 

@@ -25,3 +25,6 @@ models/nnunet/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Python dan uv yang dipasang otomatis oleh run.bat
+tools/
