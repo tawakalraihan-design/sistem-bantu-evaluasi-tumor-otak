@@ -188,6 +188,13 @@ async def export(request: Request):
                     headers={"Content-Disposition": f'attachment; filename="{cid}.csv"'})
 
 
+async def panduan(request: Request):
+    f = ROOT / "docs" / "PANDUAN-PENGGUNAAN.md"
+    if not f.exists():
+        return err("Berkas panduan tidak ditemukan.", 404)
+    return Response(f.read_text("utf-8"), media_type="text/markdown; charset=utf-8")
+
+
 async def settings(request: Request):
     if request.method == "POST":
         s = store.save_settings(await request.json())
@@ -208,6 +215,7 @@ routes = [
     Route("/api/cases/{cid}/notes", set_notes, methods=["POST"]),
     Route("/api/cases/{cid}/export.{fmt:str}", export),
     Route("/api/settings", settings, methods=["GET", "POST"]),
+    Route("/api/panduan", panduan),
     Mount("/", StaticFiles(directory=str(WEB), html=True)),
 ]
 

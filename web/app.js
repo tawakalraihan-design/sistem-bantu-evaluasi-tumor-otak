@@ -22,6 +22,7 @@ const ICON = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   ruler: '<path d="m3 17 14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   download: '<path d="M12 4v12m-5-5 5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  guide: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
 };
 const ico = (n, size) => `<svg viewBox="0 0 24 24" aria-hidden="true"${size ? ` width="${size}" height="${size}"` : ""}>${ICON[n] || ""}</svg>`;
@@ -82,7 +83,7 @@ function renderNav(route) {
     ["#/", "home", "Beranda", route === ""],
     ["#/analisis", "scan", "Analisis Baru", route.startsWith("analisis")],
     ["#/riwayat", "list", "Riwayat Kasus", route.startsWith("riwayat") || route.startsWith("kasus"), S.cases.length],
-    ["#/panduan", "book", "Panduan & Metode", route.startsWith("panduan")],
+    ["#/panduan", "book", "Panduan", route.startsWith("panduan")],
   ];
   $("#nav").innerHTML = items.map(([h, i, l, on, badge]) =>
     `<a class="nav-item${on ? " active" : ""}" href="${h}" title="${l}">${ico(i)}<span>${l}</span>${badge !== undefined ? `<span class="nav-badge">${badge}</span>` : ""}</a>`).join("");
@@ -116,6 +117,82 @@ function router() {
 function disclaimer() {
   return `<div class="disclaimer">${ico("shield")}<span>${esc(S.info?.disclaimer || "Prototipe penelitian, bukan alat diagnosis.")}</span></div>`;
 }
+/* ---------- kotak hijau panduan ----------
+   steps: [{t: teks langkah, then: yang terjadi setelahnya, done: bool, opsional: bool}]
+   Langkah "sekarang" = langkah wajib pertama yang belum selesai. */
+const guideOn = () => pref("panduan", "on") !== "off";
+function guideBox(id, title, steps, bab, opts = {}) {
+  if (!guideOn()) return `<div data-guide="${id}"></div>`;
+  const nowIdx = opts.info ? -1 : steps.findIndex((st) => !st.done && !st.opsional);
+  const doneAll = !opts.info && nowIdx === -1;
+  const prog = opts.info ? "" : doneAll ? "Semua langkah selesai" : `Langkah ${nowIdx + 1} dari ${steps.length}`;
+  const li = steps.map((st, i) => {
+    const cls = st.done ? "done" : i === nowIdx ? "now" : "";
+    return `<li class="${cls}"><span class="n">${st.done ? "✓" : i + 1}</span><span><span class="t">${st.t}${st.opsional ? ' <span class="muted">(opsional)</span>' : ""}</span>${st.then ? `<span class="then">→ ${st.then}</span>` : ""}</span></li>`;
+  }).join("");
+  return `<div class="guide${opts.inline ? " inline" : ""} no-print" data-guide="${id}">
+    <div class="guide-head">${ico("guide")}<span>${title}</span>${prog ? `<span class="prog">${prog}</span>` : ""}${opts.inline ? "" : `<button class="x" type="button" data-hide-guide title="Sembunyikan kotak panduan di semua halaman">Sembunyikan</button>`}</div>
+    <ol class="guide-steps">${li}</ol>
+    ${bab || opts.extra ? `<div class="guide-foot">${opts.extra || ""}${bab ? `<a data-bab="${bab}">Baca panduan lengkap: BAB ${bab}</a>` : ""}</div>` : ""}
+  </div>`;
+}
+
+/* ---------- penampil Markdown sederhana untuk docs/PANDUAN-PENGGUNAAN.md ---------- */
+function mdInline(src) {
+  const codes = [];
+  let t = esc(src).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
+}
+function renderMd(src) {
+  const L = src.replace(/\r/g, "").split("\n");
+  const out = [];
+  const isBlock = (l) => /^(#{1,3} |>|\||- |\d+\. )/.test(l);
+  let i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,3}) (.*)/))) {
+      const lv = m[1].length, txt = m[2];
+      const b = txt.match(/^BAB (\d+)/i), sb = txt.match(/^(\d+)\.(\d+)/);
+      const id = b ? `bab-${b[1]}` : sb ? `sub-${sb[1]}-${sb[2]}` : "";
+      if (lv > 1) out.push(`<h${lv}${id ? ` id="${id}"` : ""}>${mdInline(txt)}</h${lv}>`);
+      i++; continue;
+    }
+    if (l.startsWith(">")) {
+      const buf = [];
+      while (i < L.length && L[i].startsWith(">")) buf.push(L[i++].replace(/^>\s?/, ""));
+      let kind = "note";
+      const k = buf[0].match(/^\[!(TIP|WARNING|NOTE|IMPORTANT|CAUTION)\]/);
+      if (k) { kind = k[1].toLowerCase(); buf.shift(); }
+      if (kind === "important" || kind === "caution") kind = "warning";
+      const title = { tip: "Panduan", warning: "Perhatian", note: "Catatan" }[kind];
+      out.push(`<div class="callout ${kind}"><div class="ct">${ico(kind === "tip" ? "guide" : "shield")} ${title}</div><div>${mdInline(buf.join(" "))}</div></div>`);
+      continue;
+    }
+    if (l.startsWith("|")) {
+      const rows = [];
+      while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const head = cells(rows[0]);
+      const body = rows.slice(2).map(cells);
+      out.push(`<div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    if (/^(- |\d+\. )/.test(l)) {
+      const ord = /^\d+\. /.test(l), items = [];
+      while (i < L.length && /^(- |\d+\. )/.test(L[i])) items.push(L[i++].replace(/^(- |\d+\. )/, ""));
+      out.push(`<${ord ? "ol" : "ul"}>${items.map((x) => `<li>${mdInline(x)}</li>`).join("")}</${ord ? "ol" : "ul"}>`);
+      continue;
+    }
+    const buf = [];
+    while (i < L.length && L[i].trim() && !isBlock(L[i])) buf.push(L[i++]);
+    out.push(`<p>${mdInline(buf.join(" "))}</p>`);
+  }
+  return out.join("\n");
+}
+
 function predChip(p) {
   if (!p) return "";
   return `<span class="pred-chip ${esc(p.kelas)}">${esc(p.nama)}${p.keyakinan != null ? ` · ${pct(p.keyakinan)}` : ""}</span>`;
@@ -164,6 +241,12 @@ route(/^$/, (v) => {
       </div>
     </section>
     ${disclaimer()}
+    ${guideBox("beranda", "Panduan · Mulai di sini", [
+      { t: "Jalankan aplikasi dengan <b>run.bat</b>", then: "Halaman Beranda ini terbuka", done: true },
+      { t: "Klik <b>Analisis MRI baru</b> untuk data sendiri, atau <b>Coba data contoh</b> untuk mencoba", then: "Halaman Analisis Baru terbuka", done: S.cases.length > 0 },
+      { t: "Di halaman Analisis Baru, unggah MRI lalu klik <b>Jalankan analisis</b>, atau klik <b>Analisis</b> pada data contoh", then: "Halaman Hasil kasus terbuka otomatis", done: S.cases.length > 0 },
+      { t: "Buka kartu di <b>Kasus terbaru</b> di bawah atau menu <b>Riwayat Kasus</b> untuk melihat hasil lagi", then: "Semua kasus tersimpan di laptop ini" },
+    ], 1)}
     <div class="home-grid">
       <div class="section">
         <div class="section-head"><div><span class="feature-label">${ico("scan", 16)} Cara kerja</span><h2>Alur kerja sistem</h2></div></div>
@@ -201,6 +284,7 @@ route(/^analisis$/, (v) => {
   v.innerHTML = `<div class="page" style="max-width:1100px">
     <div class="section-head"><div><h1>Analisis MRI baru</h1><span class="sub">Berkas diproses di laptop ini saja dan tidak dikirim ke internet.</span></div></div>
     ${disclaimer()}
+    <div id="gAnalisis"></div>
     <form class="form" id="f" style="max-width:none">
       <section class="card form-card">
         <h2>1. Identitas kasus</h2>
@@ -242,18 +326,40 @@ route(/^analisis$/, (v) => {
   </div>`;
   if (location.hash.endsWith("#contoh")) setTimeout(() => $("#contoh", v)?.scrollIntoView({ behavior: "smooth" }), 50);
 
+  let running = false;
+  const MODE_NAMA = { baseline: "Baseline klasik", mask: "Mask unggahan", nnunet: "nnU-Net" };
+  const refreshGuide = () => {
+    const box = $("#gAnalisis", v);
+    if (!box) return;
+    const nama = ($("#nama", v)?.value || "").trim();
+    const steps = [
+      { t: "Isi <b>Nama atau kode kasus</b> di kotak 1, misalnya BraTS-MEN-00012", then: "Nama ini dipakai di Riwayat Kasus dan laporan", done: !!nama },
+      { t: "Klik kotak <b>T1C</b> di bagian 2, lalu pilih berkas .nii atau .nii.gz", then: "Kotak T1C bergaris tegas dan menampilkan nama berkas", done: !!files.t1c },
+      { t: "Unggah <b>FLAIR</b> atau <b>T2</b>", then: "Edema ikut diukur. Tanpa ini, volume edema tertulis “Tidak diukur”", done: !!(files.flair || files.t2), opsional: true },
+      { t: `Pilih metode segmentasi di bagian 3 (sekarang: <b>${MODE_NAMA[mode]}</b>)`, then: mode === "baseline" ? "Baseline hanya untuk mencoba. Untuk data BraTS berlabel, pilih Mask unggahan" : "Metode terpilih ditandai kartu hijau", done: !!files.t1c },
+    ];
+    if (mode === "mask") steps.push({ t: "Unggah berkas <b>Mask segmentasi</b> di kotak MASK, lalu pilih konvensi label", then: "Label BraTS: 1 nekrotik, 2 edema, 3/4 menyerap kontras", done: !!files.mask });
+    steps.push({ t: running ? "Sedang menganalisis… jangan tutup jendela hitam" : "Klik <b>Jalankan analisis</b> di bawah formulir", then: "Garis progres berjalan, lalu halaman Hasil kasus terbuka otomatis", done: false });
+    box.outerHTML = `<div id="gAnalisis">${guideBox("analisis", "Panduan · Menjalankan analisis", steps, 3,
+      { extra: `<span>Belum punya data?</span><a data-jump="contoh">Pakai data contoh</a><span class="muted">·</span>` })}</div>`;
+  };
+  refreshGuide();
+  $("#nama", v).addEventListener("input", refreshGuide);
+
   v.addEventListener("change", (e) => {
     const inp = e.target.closest("input[type=file]");
     if (inp) {
       const k = inp.dataset.k, f = inp.files[0];
       const box = inp.closest(".drop");
       if (f) { files[k] = f; box.classList.add("filled"); $("[data-name]", box).textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`; }
+      refreshGuide();
     }
     const r = e.target.closest("input[name=mode]");
     if (r) {
       mode = r.value;
       $$(".radio-card", v).forEach((c) => c.classList.toggle("on", c.dataset.mode === mode));
       $("#konvField", v).hidden = mode === "baseline";
+      refreshGuide();
     }
   });
   $$(".drop", v).forEach((d) => {
@@ -265,10 +371,11 @@ route(/^analisis$/, (v) => {
       if (!f) return;
       files[d.dataset.k] = f; d.classList.add("filled");
       $("[data-name]", d).textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+      refreshGuide();
     });
   });
 
-  const busy = (on) => { $("#prog", v).hidden = !on; $$("button", v).forEach((b) => { if (b.hasAttribute("data-na")) return; b.disabled = on; }); };
+  const busy = (on) => { running = on; refreshGuide(); $("#prog", v).hidden = !on; $$("button", v).forEach((b) => { if (b.hasAttribute("data-na") || b.hasAttribute("data-hide-guide")) return; b.disabled = on; }); };
   $("#f", v).addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!files.t1c) return toast("Unggah berkas T1c terlebih dahulu.", true);
@@ -288,6 +395,7 @@ route(/^analisis$/, (v) => {
     } catch (er) { toast(er.message, true); busy(false); }
   });
   v.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-jump=contoh]")) { $("#contoh", v).scrollIntoView({ behavior: "smooth" }); return; }
     const b = e.target.closest("[data-sample]");
     if (!b) return;
     busy(true);
@@ -325,6 +433,26 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
     sagital: { cols: Y, rows: Z, w: Y * sp[1], h: Z * sp[2], max: X - 1, lab: ["A", "P", "S", "I"] },
   };
   const names = S.info?.kelas || {};
+  let touched = false, exported = false;
+  const kasusGuide = () => {
+    const f = r.fitur, p = r.prediksi || {};
+    if (!((f.jumlah_lesi || 0) > 0)) {
+      return guideBox("kasus", "Panduan · Tidak ada lesi terdeteksi", [
+        { t: "Periksa gambar dengan menggeser <b>Irisan</b>. Bila tumor terlihat tetapi tidak berwarna oranye, segmentasi gagal", then: "Angka pengukuran kosong karena tidak ada lesi" },
+        { t: "Buka <b>Analisis Baru</b> lalu ulangi dengan metode <b>Mask unggahan</b>", then: "Lesi diambil dari mask berlabel, bukan dari ambang intensitas" },
+      ], 3, { info: true });
+    }
+    return guideBox("kasus", "Panduan · Membaca hasil", [
+      { t: "Periksa segmentasi di gambar: geser <b>Irisan</b> atau ganti <b>Aksial/Koronal/Sagital</b>", then: "Oranye = tumor, biru = edema. Bila warnanya tidak pas, ulangi dengan metode Mask unggahan", done: touched },
+      { t: "Baca kotak <b>Hasil pengukuran</b> di bawah gambar dan <b>Prediksi jenis tumor</b> di panel kanan", then: p.kelas === "lainnya" ? "Hasil “Lainnya”: keyakinan di bawah ambang, perlu telaah manual" : "Lingkaran di atas menunjukkan keyakinan model untuk jenis teratas", done: touched },
+      { t: "Klik <b>Ukur</b> di panel Midline shift, lalu klik 3 titik di gambar", then: "Kotak Midline shift terisi dan prediksi dihitung ulang", done: !!r.midline },
+      { t: "Lihat <b>Fitur yang mendasari prediksi</b> di bagian bawah", then: "Batang hijau = mendukung prediksi, oranye = melemahkan", done: !!r.midline && touched },
+      { t: "Tulis telaah di <b>Catatan dokter / peneliti</b>, lalu klik <b>Simpan catatan</b>", then: "Catatan ikut di ekspor dan cetakan", done: !!(r.catatan || "").trim() },
+      { t: "Klik <b>JSON</b>, <b>CSV fitur</b>, atau <b>Cetak / PDF</b> di panel Ekspor", then: "Laporan siap disimpan atau dibagikan", done: exported },
+    ], 4);
+  };
+  const refreshKasusGuide = () => { const g = $("[data-guide=kasus]", v); if (g) g.outerHTML = kasusGuide(); };
+  const touch = () => { if (!touched) { touched = true; refreshKasusGuide(); } };
   const layers = [["t1c", "T1c"], ...(r.sekuens.includes("FLAIR") ? [["flair", "FLAIR"]] : []), ...(r.sekuens.includes("T2") ? [["t2", "T2"]] : [])];
 
   const draw = () => {
@@ -342,6 +470,7 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
           <div><small>Perkiraan jenis</small><b>${esc(p.nama || "–")}</b><small>${p.kelas === "lainnya" ? "di bawah ambang keyakinan" : "keyakinan model"}</small></div></div>
       </section>
       ${disclaimer()}
+      ${kasusGuide()}
       <div class="detail-grid">
         <div class="section">
           <div class="card viewer no-print" id="viewer"></div>
@@ -394,7 +523,15 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
     const i = vw.idx[vw.axis];
     const base = `/api/cases/${encodeURIComponent(r.id)}/slice?axis=${vw.axis}&i=${i}`;
     const ml = r.midline && vw.axis === "aksial" && r.midline.irisan_z === i ? r.midline : null;
-    box.innerHTML = `<div class="viewer-bar">
+    const LM = [
+      ["falx anterior", "garis tengah di bagian <b>depan</b> otak (atas gambar)"],
+      ["falx posterior", "garis tengah di bagian <b>belakang</b> otak (bawah gambar)"],
+      ["septum pellucidum", "sekat tipis <b>di antara kedua ventrikel</b> (rongga gelap di tengah)"],
+    ];
+    const pickGuide = vw.pick ? `<div class="guide inline"><div class="guide-head">${ico("ruler")}<span>Mengukur midline shift</span><span class="prog">Titik ${vw.pts.length + 1} dari 3</span><button class="x" type="button" id="mlCancel">Batal</button></div>
+      <ol class="guide-steps"><li class="${vw.pts.length ? "done" : "now"}"><span class="n">${vw.pts.length ? "✓" : 0}</span><span><span class="t">Geser irisan aksial sampai kedua ventrikel dan sekat di antaranya terlihat</span></span></li>
+      ${LM.map(([n, d], k) => `<li class="${k < vw.pts.length ? "done" : k === vw.pts.length ? "now" : ""}"><span class="n">${k < vw.pts.length ? "✓" : k + 1}</span><span><span class="t">Klik ${n}: ${d}</span>${k === 2 ? `<span class="then">→ Setelah titik ketiga, nilai mm dihitung dan prediksi diperbarui</span>` : ""}</span></li>`).join("")}</ol></div>` : "";
+    box.innerHTML = `${pickGuide}<div class="viewer-bar">
         <div class="seg">${Object.keys(GEOM).map((a) => `<button data-axis="${a}" class="${vw.axis === a ? "on" : ""}">${a[0].toUpperCase() + a.slice(1)}</button>`).join("")}</div>
         <div class="seg">${layers.map(([k, l]) => `<button data-layer="${k}" class="${vw.layer === k ? "on" : ""}">${l}</button>`).join("")}</div>
         <div class="right"><label class="toggle"><input type="checkbox" id="ov" ${vw.overlay ? "checked" : ""}> Segmentasi</label>
@@ -410,7 +547,6 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
       </div>
       <div class="slider-row"><span>Irisan</span><input type="range" id="sl" min="0" max="${g.max}" value="${i}"><span style="font-variant-numeric:tabular-nums">${i + 1}</span></div>
       <div class="legend-row"><span class="legend"><i class="sw tumor"></i> Tumor</span><span class="legend"><i class="sw edema"></i> Edema</span>
-        ${vw.pick ? `<span class="chip accent">Klik ${["falx anterior", "falx posterior", "septum pellucidum"][vw.pts.length]} (${vw.pts.length + 1}/3)</span><button class="btn sm ghost" id="mlCancel">Batal</button>` : ""}
         <span class="muted" style="margin-left:auto">Gulir roda tetikus di gambar untuk berpindah irisan</span></div>`;
     drawMarks(ml);
   };
@@ -438,14 +574,15 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
 
   v.addEventListener("click", async (e) => {
     const t = e.target;
-    const ax = t.closest("[data-axis]"); if (ax) { vw.axis = ax.dataset.axis; if (vw.pick && vw.axis !== "aksial") { vw.pick = null; vw.pts = []; } drawViewer(); return; }
-    const ly = t.closest("[data-layer]"); if (ly) { vw.layer = ly.dataset.layer; drawViewer(); return; }
+    const ax = t.closest("[data-axis]"); if (ax) { touch(); vw.axis = ax.dataset.axis; if (vw.pick && vw.axis !== "aksial") { vw.pick = null; vw.pts = []; } drawViewer(); return; }
+    const ly = t.closest("[data-layer]"); if (ly) { touch(); vw.layer = ly.dataset.layer; drawViewer(); return; }
     if (t.closest("#mlStart")) { vw.axis = "aksial"; vw.pick = true; vw.pts = []; drawViewer(); $("#viewer", v).scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (t.closest("#mlCancel")) { vw.pick = null; vw.pts = []; drawViewer(); return; }
     if (t.closest("#mlGo")) { vw.axis = "aksial"; vw.idx.aksial = r.midline.irisan_z; drawViewer(); $("#viewer", v).scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (t.closest("#mlClear")) { try { r = await api(`/api/cases/${encodeURIComponent(r.id)}/midline`, { method: "DELETE" }); toast("Pengukuran midline shift dihapus"); draw(); } catch (er) { toast(er.message, true); } return; }
-    if (t.closest("#saveNotes")) { try { r = await postJSON(`/api/cases/${encodeURIComponent(r.id)}/notes`, { catatan: $("#notes", v).value }); toast("Catatan disimpan"); } catch (er) { toast(er.message, true); } return; }
-    if (t.closest("#print")) { window.print(); return; }
+    if (t.closest("#saveNotes")) { try { r = await postJSON(`/api/cases/${encodeURIComponent(r.id)}/notes`, { catatan: $("#notes", v).value }); toast("Catatan disimpan"); refreshKasusGuide(); } catch (er) { toast(er.message, true); } return; }
+    if (t.closest("#print")) { exported = true; refreshKasusGuide(); window.print(); return; }
+    if (t.closest('a[href*="/export."]')) { exported = true; setTimeout(refreshKasusGuide, 50); return; }
     if (t.closest("#del")) {
       if (!(await confirmDialog("Hapus kasus?", `“${esc(r.nama)}” beserta hasil segmentasinya akan dihapus dari laptop ini.`))) return;
       await api("/api/cases/" + encodeURIComponent(r.id), { method: "DELETE" });
@@ -468,7 +605,7 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
     }
   });
   v.addEventListener("input", (e) => {
-    if (e.target.id === "sl") { vw.idx[vw.axis] = +e.target.value; drawViewer(); }
+    if (e.target.id === "sl") { touch(); vw.idx[vw.axis] = +e.target.value; drawViewer(); }
     if (e.target.id === "op") { vw.opacity = +e.target.value; const o = $("#ovImg", v); if (o && vw.overlay) o.style.opacity = vw.opacity; }
   });
   v.addEventListener("change", (e) => { if (e.target.id === "ov") { vw.overlay = e.target.checked; drawViewer(); } });
@@ -476,6 +613,7 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
     if (!e.target.closest(".stage")) return;
     e.preventDefault();
     const g = GEOM[vw.axis];
+    touch();
     vw.idx[vw.axis] = Math.max(0, Math.min(g.max, vw.idx[vw.axis] + (e.deltaY > 0 ? -1 : 1)));
     drawViewer();
   }, { passive: false });
@@ -492,6 +630,11 @@ route(/^riwayat$/, (v) => {
     v.innerHTML = `<div class="page">
       <div class="section-head"><div><h1>Riwayat Kasus</h1><span class="sub">${S.cases.length} kasus tersimpan di folder data aplikasi.</span></div>
         <div class="right"><a class="btn primary" href="#/analisis">${ico("upload")} Analisis baru</a></div></div>
+      ${guideBox("riwayat", "Panduan · Riwayat kasus", [
+        { t: "Klik chip filter di bawah, misalnya <b>Meningioma</b>", then: "Hanya kasus dengan prediksi itu yang tampil" },
+        { t: "Klik salah satu baris tabel", then: "Halaman Hasil kasus terbuka" },
+        { t: "Tekan <b>Ctrl + K</b>, ketik nama kasus, lalu tekan Enter", then: "Langsung membuka kasus dari halaman mana pun" },
+      ], 6, { info: true })}
       <div class="chips">${kelas.map((k) => `<button class="chip filter-chip${ui.riwayatFilter === k ? " on" : ""}" data-f="${esc(k)}">${esc(k)}</button>`).join("")}</div>
       ${list.length ? `<div class="card"><table class="list-table"><thead><tr><th>Kasus</th><th>Perkiraan jenis</th><th>Segmentasi</th><th>Ringkasan</th><th>Dibuat</th></tr></thead><tbody>
         ${list.map((c) => `<tr class="click" data-go="${esc(c.id)}"><td><b>${esc(c.nama)}</b></td><td>${predChip(c.prediksi)}</td><td>${esc(SEG_LABEL[c.segmentasi?.metode] || "")}</td>
@@ -509,47 +652,33 @@ route(/^riwayat$/, (v) => {
 /* =========================================================
    PANDUAN & METODE
    ========================================================= */
-route(/^panduan$/, (v) => {
-  const fitur = S.info?.fitur || [];
-  v.innerHTML = `<div class="page" style="max-width:1100px">
-    <div class="section-head"><div><h1>Panduan & Metode</h1><span class="sub">Cara memakai aplikasi, cara kerja model, dan keterbatasannya.</span></div></div>
-    ${disclaimer()}
-    <section class="card panel prose">
-      <h2>Tujuan</h2>
-      <p>Aplikasi ini adalah prototipe dari proposal <i>Klasifikasi Jenis Tumor Otak pada MRI Berbasis Machine Learning: Pendekatan Fitur Lokasi, Jumlah Lesi, dan Luas Edema</i>. Sistem mengukur tumor dan edema dari MRI, menghitung fitur klinis, lalu mengklasifikasikan tumor dalam dua tahap: primer atau sekunder, kemudian jenis tumor primer.</p>
-      <h3>Cara memakai</h3>
-      <ol><li>Buka <b>Analisis Baru</b>, isi kode kasus anonim, lalu unggah T1c (wajib) dan FLAIR atau T2 (opsional) dalam format NIfTI.</li>
-        <li>Pilih metode segmentasi. Untuk data BraTS yang sudah berlabel, pilih <b>Mask unggahan</b> dan unggah berkas label (<code>*-seg.nii.gz</code>).</li>
-        <li>Buka hasil: periksa overlay segmentasi di penampil irisan, angka pengukuran, dan prediksi.</li>
-        <li>Ukur <b>midline shift</b> dengan tiga klik pada irisan aksial. Prediksi diperbarui otomatis karena midline shift ikut menjadi fitur.</li>
-        <li>Tulis catatan telaah, lalu ekspor ke JSON, CSV, atau cetak sebagai PDF.</li></ol>
-      <h3>Membaca hasil</h3>
-      <ul><li><b>Tahap 1</b> memberi peluang tumor primer atau sekunder. <b>Tahap 2</b> memberi peluang jenis tumor primer. <b>Gabungan</b> adalah hasil kali keduanya.</li>
-        <li>Bila peluang tertinggi di bawah ambang keyakinan (${pct(S.info?.pengaturan?.ambang_keyakinan)}, dapat diubah di Pengaturan), kasus masuk kelas <b>Lainnya / perlu telaah</b>.</li>
-        <li><b>Fitur yang mendasari prediksi</b> menunjukkan seberapa besar peluang kelas teratas berubah bila satu fitur diganti nilai tengah data latih. Ini penjelasan sederhana, bukan bukti sebab-akibat.</li></ul>
-    </section>
-    <section class="card"><div class="kg-head">Fitur klinis yang dihitung</div>
-      ${fitur.map((f) => `<div class="contrib" style="grid-template-columns:220px minmax(0,1fr)"><div class="nm">${esc(f.label)}${f.satuan ? ` <span class="val">(${esc(f.satuan)})</span>` : ""}</div><div class="ex" style="font-size:.92rem">${esc(f.penjelasan)}</div></div>`).join("")}
-    </section>
-    <section class="card panel prose" id="model">
-      <h2>Model dan cara menggantinya</h2>
-      <p><b>Status saat ini:</b> ${esc(S.info?.model?.keterangan || "")}</p>
-      <ul><li><b>Segmentasi baseline</b> memakai ambang intensitas pada T1c dan FLAIR. Cukup untuk data contoh, tetapi tidak akurat untuk MRI nyata. Untuk data nyata, pakai mask dari BraTS atau model nnU-Net terlatih.</li>
-        <li><b>nnU-Net:</b> pasang paket <code>nnunetv2</code>, lalu isi variabel lingkungan <code>EVALTUMOR_NNUNET_MODEL</code> dengan folder model terlatih. Lihat <code>docs/MENGGANTI-MODEL.md</code>.</li>
-        <li><b>Klasifikasi:</b> ekstrak fitur dari data BraTS dengan <code>scripts/extract_features.py</code>, latih dengan <code>scripts/train_classifier.py</code>, lalu letakkan <code>model.joblib</code> di folder <code>models/</code>. Aplikasi otomatis memakainya.</li></ul>
-      <h3>Keterbatasan</h3>
-      <ul><li>Model demo dilatih dari fitur sintetis, bukan data pasien. Angka keyakinannya tidak bermakna secara klinis.</li>
-        <li>Lokasi dihitung dari posisi relatif dalam kotak pembatas otak, belum memakai registrasi atlas, sehingga label wilayah hanya perkiraan.</li>
-        <li>Tiap kelas berasal dari dataset dan pemindai berbeda, sehingga model berisiko mengenali sumber data, bukan tumornya. Evaluasi perlu memakai skema leave-one-source-out.</li>
-        <li>Data hipofisis dan sebagian metastasis tidak memiliki T2/FLAIR, sehingga fitur edema kosong. Model menangani nilai kosong, tetapi akurasinya bisa turun.</li></ul>
-      <h3>Referensi utama</h3>
-      <ol><li>Baid U, dkk. The RSNA-ASNR-MICCAI BraTS 2021 Benchmark. arXiv:2107.02314, 2021.</li>
-        <li>LaBella D, dkk. BraTS 2023: Intracranial Meningioma. arXiv:2305.07642, 2023.</li>
-        <li>Moawad AW, dkk. BraTS-METS 2023: Brain Metastasis Segmentation. arXiv:2306.00838, 2023.</li>
-        <li>Pandit AS, dkk. Mapping Pituitary Neuroendocrine Tumors. Scientific Data 12, 2025. doi:10.1038/s41597-024-04218-8.</li>
-        <li>Isensee F, dkk. nnU-Net. Nature Methods 18:203–211, 2021.</li></ol>
-    </section>
-  </div>`;
+route(/^panduan$/, async (v) => {
+  const anchor = (location.hash.split("#")[2] || "");
+  const model = S.info?.model || {};
+  v.innerHTML = `<div class="page" style="max-width:1250px"><div class="progress-line"><i></i></div></div>`;
+  let md = "";
+  try { const res = await fetch("/api/panduan"); if (!res.ok) throw new Error(); md = await res.text(); }
+  catch (e) { v.innerHTML = `<div class="page"><div class="banner">Berkas panduan tidak dapat dimuat. Buka docs/PANDUAN-PENGGUNAAN.md secara langsung.</div></div>`; return; }
+  const html = renderMd(md);
+  const babs = [...md.matchAll(/^## (BAB (\d+) .*)$/gm)].map((m) => ({ id: "bab-" + m[2], t: m[1] }));
+  v.innerHTML = `<div class="page" style="max-width:1250px">
+    <div class="section-head"><div><h1>Panduan Penggunaan & Metode</h1><span class="sub">Disusun per bab. Kotak hijau menunjukkan langkah berikutnya setelah satu langkah selesai.</span></div>
+      <div class="right"><span class="chip ${model.sumber === "demo-sintetis" ? "alat" : "accent"}">${model.sumber === "demo-sintetis" ? "Model demo (data sintetis)" : "Model terlatih"}</span></div></div>
+    <div class="guide-layout">
+      <nav class="card toc"><b>Daftar isi</b>${babs.map((x) => `<a data-toc="${x.id}">${esc(x.t.replace(/^BAB (\d+) /, "BAB $1 · "))}</a>`).join("")}</nav>
+      <article class="card md">${html}</article>
+    </div></div>`;
+  const posOf = (el) => el.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop;
+  const go = (id) => { const el = $("#" + id, v); if (el) v.scrollTo({ top: posOf(el) - 12, behavior: "smooth" }); };
+  v.addEventListener("click", (e) => { const a = e.target.closest("[data-toc]"); if (a) go(a.dataset.toc); });
+  const spy = () => {
+    let cur = babs[0]?.id;
+    for (const x of babs) { const el = $("#" + x.id, v); if (el && posOf(el) - 80 <= v.scrollTop) cur = x.id; }
+    $$("[data-toc]", v).forEach((a) => a.classList.toggle("on", a.dataset.toc === cur));
+  };
+  v.addEventListener("scroll", spy, { passive: true });
+  spy();
+  if (anchor) setTimeout(() => go(anchor), 60);
 });
 
 /* =========================================================
@@ -565,6 +694,8 @@ route(/^pengaturan$/, (v) => {
           <div class="seg">${[["sistem", "Sistem"], ["terang", "Terang"], ["gelap", "Gelap"]].map(([k, l]) => `<button data-tema="${k}" class="${pref("tema", "sistem") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
         <div class="setting"><div class="lbl"><b>Ukuran huruf</b><small>Untuk layar 14" dengan skala 150%, "Normal" sudah pas.</small></div>
           <div class="seg">${[[14, "Kecil"], [15, "Normal"], [16.5, "Besar"], [18, "Sangat besar"]].map(([k, l]) => `<button data-fs="${k}" class="${+pref("ukuranHuruf", 15) === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        <div class="setting"><div class="lbl"><b>Kotak panduan</b><small>Kotak hijau langkah demi langkah di setiap halaman, misalnya “setelah mengunggah T1c, pilih metode segmentasi”.</small></div>
+          <div class="seg">${[["on", "Tampilkan"], ["off", "Sembunyikan"]].map(([k, l]) => `<button data-panduan="${k}" class="${pref("panduan", "on") === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
       </section>
       <section class="card">
         <div class="setting"><div class="lbl"><b>Ambang keyakinan kelas “Lainnya”</b><small>Prediksi dengan keyakinan di bawah ambang ini masuk kelas Lainnya / perlu telaah. Semua kasus dihitung ulang setelah diubah.</small></div>
@@ -578,6 +709,7 @@ route(/^pengaturan$/, (v) => {
   v.addEventListener("click", async (e) => {
     const t = e.target.closest("[data-tema]"); if (t) { setPref("tema", t.dataset.tema); applySettings(); draw(); }
     const f = e.target.closest("[data-fs]"); if (f) { setPref("ukuranHuruf", f.dataset.fs); applySettings(); draw(); }
+    const g = e.target.closest("[data-panduan]"); if (g) { setPref("panduan", g.dataset.panduan); draw(); toast(g.dataset.panduan === "on" ? "Kotak panduan ditampilkan" : "Kotak panduan disembunyikan"); }
     const a = e.target.closest("[data-amb]");
     if (a) {
       try {
@@ -638,6 +770,16 @@ function initSearch() {
     return;
   }
   initSearch();
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-hide-guide]")) {
+      setPref("panduan", "off");
+      $$(".guide[data-guide]").forEach((g) => g.remove());
+      toast("Kotak panduan disembunyikan. Tampilkan lagi di Pengaturan › Kotak panduan.");
+      return;
+    }
+    const bab = e.target.closest("[data-bab]");
+    if (bab) location.hash = "#/panduan#bab-" + bab.dataset.bab;
+  });
   window.addEventListener("hashchange", router);
   router();
 })();

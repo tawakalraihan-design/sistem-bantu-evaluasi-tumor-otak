@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Belum dirilis]
 
+## [0.2.0] - 2026-12-14
+### Ditambahkan
+- Kotak hijau panduan di setiap halaman (Beranda, Analisis Baru, Hasil kasus, Riwayat). Kotak ini menunjukkan langkah yang sedang dikerjakan, langkah yang sudah selesai, dan apa yang terjadi setelah setiap langkah.
+- Panduan langkah demi langkah saat mengukur midline shift, termasuk letak tiap landmark.
+- Panduan penggunaan lengkap per bab (BAB 1–9) di `docs/PANDUAN-PENGGUNAAN.md`, ditampilkan di halaman Panduan dengan daftar isi.
+- Pengaturan untuk menampilkan atau menyembunyikan kotak panduan.
+
 ## [0.1.0] - 2026-12-08
 ### Ditambahkan
 - Prototipe pertama: unggah MRI NIfTI (T1c wajib, FLAIR/T2 opsional).

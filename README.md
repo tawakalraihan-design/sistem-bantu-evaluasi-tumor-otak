@@ -23,6 +23,7 @@ Dikembangkan untuk proyek kelompok mata kuliah Pembelajaran Mesin untuk Data Med
 - **Penjelasan per kasus**: fitur mana yang paling menaikkan atau menurunkan peluang kelas teratas.
 - **Penampil irisan** aksial, koronal, dan sagital dengan overlay tumor dan edema.
 - **Riwayat kasus**, catatan telaah, ekspor JSON/CSV, dan cetak ke PDF.
+- **Panduan bawaan**: kotak hijau langkah demi langkah di setiap halaman dan panduan lengkap per bab ([docs/PANDUAN-PENGGUNAAN.md](docs/PANDUAN-PENGGUNAAN.md)).
 - Berjalan **lokal** di laptop, tanpa internet. Tema terang/gelap.
 
 | Hasil kasus | Fitur dan prediksi |
@@ -57,6 +58,9 @@ python -m evaltumor            # opsi: --port 8080, --no-browser
 ```
 
 ## Cara memakai
+
+Panduan lengkap per bab ada di [docs/PANDUAN-PENGGUNAAN.md](docs/PANDUAN-PENGGUNAAN.md) dan di menu **Panduan** di dalam aplikasi. Ringkasnya:
+
 
 1. Buka **Analisis Baru**, lalu pilih salah satu **data contoh** untuk mencoba.
 2. Untuk data sendiri, isi kode kasus anonim dan unggah berkas `.nii`/`.nii.gz`. Semua sekuens harus sudah sejajar dan berukuran sama, seperti data BraTS. Data DICOM dapat dikonversi dulu dengan [dcm2niix](https://github.com/rordenlab/dcm2niix) atau [3D Slicer](https://www.slicer.org/).
