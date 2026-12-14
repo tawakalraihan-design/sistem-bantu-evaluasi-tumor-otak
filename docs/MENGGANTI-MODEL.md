@@ -18,6 +18,7 @@ Model bawaan adalah **model demo** dari fitur sintetis. Untuk penelitian, ganti 
    ```
    Skrip mencetak hasil validasi silang 5-lipatan dan, bila kolom `sumber` berisi lebih dari satu dataset, evaluasi *leave-one-source-out*. Model tersimpan di `models/model.joblib`.
 4. Jalankan ulang aplikasi. Beranda akan menampilkan "Model terlatih".
+5. Untuk versi offline, ekspor model lalu buat ulang berkas HTML: `python scripts/export_model_js.py` lalu `python scripts/build_offline.py`.
 
 > Catatan: karena tiap kelas berasal dari dataset berbeda, hasil leave-one-source-out akan menunjukkan apakah model benar-benar mengenali tumor atau hanya mengenali sumber data (lihat proposal Bab 3.3).
 

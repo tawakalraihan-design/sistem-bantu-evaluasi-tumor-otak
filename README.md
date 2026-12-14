@@ -33,6 +33,12 @@ Dikembangkan untuk proyek kelompok mata kuliah Pembelajaran Mesin untuk Data Med
 
 ![Mode presentasi](docs/screenshots/mode-presentasi.png)
 
+## Versi offline (tanpa Python)
+
+Cara paling mudah, misalnya untuk laptop dokter: unduh satu berkas [`offline/Evaluasi-Tumor-Otak-offline.html`](offline/Evaluasi-Tumor-Otak-offline.html), lalu klik dua kali untuk membukanya di Chrome, Edge, atau Firefox. Tidak perlu Python, tidak perlu internet, dan data tidak dikirim ke mana pun. Semua langkah (unggah NIfTI, segmentasi baseline atau mask, 11 fitur, midline shift, klasifikasi dua tahap, penjelasan, riwayat, ekspor, mode presentasi) berjalan di browser dan memberi angka yang sama dengan versi Python. Kasus tersimpan di browser itu (IndexedDB). nnU-Net hanya tersedia di versi Python.
+
+Untuk membuat ulang berkas ini setelah kode atau model berubah: `python scripts/export_model_js.py` lalu `python scripts/build_offline.py`.
+
 ## Memasang dan menjalankan
 
 Panduan langkah demi langkah untuk pengguna awam: [docs/CARA-DOWNLOAD.md](docs/CARA-DOWNLOAD.md).

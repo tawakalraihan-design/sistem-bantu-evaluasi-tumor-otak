@@ -2,3 +2,5 @@
 *.bat text eol=crlf
 *.nii.gz binary
 *.png binary
+offline/*.html -diff linguist-generated
+offline/model.json -diff linguist-generated
