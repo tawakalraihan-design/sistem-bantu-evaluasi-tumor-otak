@@ -77,13 +77,40 @@ def _zscore(img: np.ndarray, brain: np.ndarray) -> np.ndarray:
     return (img - med) / sd
 
 
+def _abnormal_region(zf: np.ndarray, brain: np.ndarray, z_edema: float, voxel_ml: float,
+                     min_ml: float, frac: float) -> np.ndarray:
+    """Wilayah hiperintens FLAIR/T2 (tumor + edema): ambang z, buang noise, simpan komponen
+    besar (>= frac x komponen terbesar, >= min_ml) agar lesi multipel tetap terbaca, isi rongga."""
+    w = ndi.binary_opening((zf > z_edema) & brain, iterations=1)
+    lab, n = ndi.label(w)
+    if n:
+        sizes = ndi.sum(w, lab, index=range(1, n + 1))
+        keep = [i + 1 for i, s in enumerate(sizes) if s >= frac * sizes.max() and s * voxel_ml >= min_ml]
+        w = np.isin(lab, keep)
+    return ndi.binary_fill_holes(w) & brain
+
+
 def baseline(t1c: np.ndarray, flair: Optional[np.ndarray] = None, spacing=(1, 1, 1),
-             z_tumor: float = 3.0, z_edema: float = 3.0, min_ml: float = 0.05) -> Segmentation:
+             z_tumor: Optional[float] = None, z_edema: float = 1.5, min_ml: float = 0.05,
+             min_region_ml: float = 1.0, region_frac: float = 0.25) -> Segmentation:
+    """Segmentasi klasik berbasis ambang z-score robust (median, IQR/1,349) di dalam otak.
+
+    Dengan FLAIR/T2: wilayah abnormal = FLAIR z > z_edema; tumor = T1c z > z_tumor (bawaan 1,25)
+    hanya di dalam/dekat wilayah itu, rongga nekrotik diisi; edema = wilayah abnormal - tumor.
+    Tanpa FLAIR/T2: tumor = T1c z > z_tumor (bawaan 3) di seluruh otak, edema tidak diukur.
+    Ambang dipilih pada 10 kasus tuning MSD/BraTS (lihat docs/evaluasi/)."""
     brain = brain_mask(t1c)
+    voxel_ml = float(np.prod(spacing)) / 1000.0
+    if z_tumor is None:
+        z_tumor = 1.25 if flair is not None else 3.0
+    region = None
+    if flair is not None:
+        region = _abnormal_region(_zscore(flair, brain), brain, z_edema, voxel_ml, min_region_ml, region_frac)
     z = _zscore(t1c, brain)
     enh = (z > z_tumor) & brain
+    if region is not None:
+        enh &= ndi.binary_dilation(region, iterations=2)
     enh = ndi.binary_opening(enh, iterations=1)
-    voxel_ml = float(np.prod(spacing)) / 1000.0
     lab, n = ndi.label(enh, structure=np.ones((3, 3, 3)))
     tumor = np.zeros_like(brain)
     pad = 3
@@ -100,18 +127,14 @@ def baseline(t1c: np.ndarray, flair: Optional[np.ndarray] = None, spacing=(1, 1,
     tumor &= brain
 
     edema = None
-    note = "Segmentasi baseline klasik (ambang intensitas). Hanya untuk demonstrasi alur, bukan hasil yang akurat."
-    if flair is not None:
-        zf = _zscore(flair, brain)
-        cand = (zf > z_edema) & brain & ~tumor
-        near = ndi.binary_dilation(tumor, iterations=3)
-        lab, n = ndi.label(cand)
-        keep = np.unique(lab[near & cand])
-        keep = keep[keep > 0]
-        edema = np.isin(lab, keep)
+    note = ("Segmentasi baseline klasik (ambang intensitas). Perkiraan kasar, bukan pengganti "
+            "segmentasi ahli atau model terlatih.")
+    if region is not None:
+        edema = region & ~tumor
     else:
         note += " Edema tidak diukur karena FLAIR/T2 tidak tersedia."
-    return Segmentation(brain, tumor, edema, "baseline", note, {"tumor_z": z_tumor, "edema_z": z_edema})
+    return Segmentation(brain, tumor, edema, "baseline", note,
+                        {"tumor_z": z_tumor, "edema_z": z_edema if flair is not None else None})
 
 
 def from_mask(mask: np.ndarray, t1c: np.ndarray, convention: str = "brats") -> Segmentation:

@@ -1,0 +1,329 @@
+{
+ "label": "sebelum (v0.3.1, ambang z>3)",
+ "bagian": "semua",
+ "ringkasan": {
+  "dice_tumor": {
+   "rerata": 0.28826339261151335,
+   "median": 0.2442965438848944,
+   "min": 0.0003040521864116314,
+   "max": 0.6723850894697964,
+   "n": 20
+  },
+  "dice_edema": {
+   "rerata": 0.3603605792892373,
+   "median": 0.3881529634117982,
+   "min": 0.0,
+   "max": 0.7824174340277237,
+   "n": 20
+  },
+  "dice_total": {
+   "rerata": 0.5068482042925753,
+   "median": 0.6083880639508598,
+   "min": 0.028774324448953243,
+   "max": 0.8547353685457384,
+   "n": 20
+  }
+ },
+ "kasus": [
+  {
+   "kasus": "BRATS_021",
+   "dice_tumor": 0.05725524475524475,
+   "dice_edema": 0.0,
+   "dice_total": 0.04739810946614558,
+   "voxel_tumor": [
+    2304,
+    38880
+   ],
+   "voxel_edema": [
+    0,
+    10759
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_112",
+   "dice_tumor": 0.0003040521864116314,
+   "dice_edema": 0.5698450260662242,
+   "dice_total": 0.8547353685457384,
+   "voxel_tumor": [
+    238,
+    72118
+   ],
+   "voxel_edema": [
+    127745,
+    97067
+   ],
+   "detik": 1.8
+  },
+  {
+   "kasus": "BRATS_133",
+   "dice_tumor": 0.5280713239190747,
+   "dice_edema": 0.461478147233919,
+   "dice_total": 0.6507642472931876,
+   "voxel_tumor": [
+    18226,
+    13853
+   ],
+   "voxel_edema": [
+    22811,
+    46059
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_156",
+   "dice_tumor": 0.4142813173284087,
+   "dice_edema": 1.1655283339937993e-05,
+   "dice_total": 0.116765859596916,
+   "voxel_tumor": [
+    13963,
+    51017
+   ],
+   "voxel_edema": [
+    1,
+    171595
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_184",
+   "dice_tumor": 0.07084072938518637,
+   "dice_edema": 0.002681897193940899,
+   "dice_total": 0.028774324448953243,
+   "voxel_tumor": [
+    2769,
+    9625
+   ],
+   "voxel_edema": [
+    306,
+    19829
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_198",
+   "dice_tumor": 0.0061464850938535145,
+   "dice_edema": 0.458113084278672,
+   "dice_total": 0.5048073762408783,
+   "voxel_tumor": [
+    1187,
+    107493
+   ],
+   "voxel_edema": [
+    61167,
+    73529
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_208",
+   "dice_tumor": 0.4487648107926754,
+   "dice_edema": 0.29734200533854654,
+   "dice_total": 0.6916206102213441,
+   "voxel_tumor": [
+    17869,
+    38762
+   ],
+   "voxel_edema": [
+    25206,
+    27992
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_216",
+   "dice_tumor": 0.2562171086575173,
+   "dice_edema": 0.009087974573535619,
+   "dice_total": 0.09457715195708657,
+   "voxel_tumor": [
+    4541,
+    14841
+   ],
+   "voxel_edema": [
+    348,
+    39925
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_245",
+   "dice_tumor": 0.21783978184405012,
+   "dice_edema": 0.5397387950108672,
+   "dice_total": 0.6685393699242811,
+   "voxel_tumor": [
+    3559,
+    21744
+   ],
+   "voxel_edema": [
+    40316,
+    61826
+   ],
+   "detik": 1.6
+  },
+  {
+   "kasus": "BRATS_249",
+   "dice_tumor": 0.6723850894697964,
+   "dice_edema": 0.7824174340277237,
+   "dice_total": 0.8311914815494768,
+   "voxel_tumor": [
+    74065,
+    107337
+   ],
+   "voxel_edema": [
+    174078,
+    211008
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_262",
+   "dice_tumor": 0.16814891416752845,
+   "dice_edema": 0.5988333232059306,
+   "dice_total": 0.734078527146346,
+   "voxel_tumor": [
+    3427,
+    6243
+   ],
+   "voxel_edema": [
+    15214,
+    17700
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_299",
+   "dice_tumor": 0.38581258675172025,
+   "dice_edema": 0.03288619645175249,
+   "dice_total": 0.37939992682034396,
+   "voxel_tumor": [
+    19451,
+    14410
+   ],
+   "voxel_edema": [
+    13246,
+    7553
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_389",
+   "dice_tumor": 0.3514186162269786,
+   "dice_edema": 0.3249151433998692,
+   "dice_total": 0.3354185759254094,
+   "voxel_tumor": [
+    5918,
+    12163
+   ],
+   "voxel_edema": [
+    6448,
+    25665
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_402",
+   "dice_tumor": 0.5109243697478991,
+   "dice_edema": 0.21783540495790676,
+   "dice_total": 0.2752619224823954,
+   "voxel_tumor": [
+    5729,
+    13311
+   ],
+   "voxel_edema": [
+    9557,
+    76205
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_425",
+   "dice_tumor": 0.15605954640823258,
+   "dice_edema": 0.34226936479794584,
+   "dice_total": 0.8198799719414929,
+   "voxel_tumor": [
+    10952,
+    39093
+   ],
+   "voxel_edema": [
+    44165,
+    21263
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_433",
+   "dice_tumor": 0.3474153967749087,
+   "dice_edema": 0.268140832975526,
+   "dice_total": 0.5660118806085319,
+   "voxel_tumor": [
+    25759,
+    77990
+   ],
+   "voxel_edema": [
+    24946,
+    21634
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_456",
+   "dice_tumor": 0.6456023762775008,
+   "dice_edema": 0.6645080886566458,
+   "dice_total": 0.6932712648554443,
+   "voxel_tumor": [
+    36997,
+    62318
+   ],
+   "voxel_edema": [
+    88866,
+    160681
+   ],
+   "detik": 1.8
+  },
+  {
+   "kasus": "BRATS_457",
+   "dice_tumor": 0.23237597911227154,
+   "dice_edema": 0.4340365620256506,
+   "dice_total": 0.4361211516888944,
+   "voxel_tumor": [
+    2097,
+    3265
+   ],
+   "voxel_edema": [
+    20388,
+    70526
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_465",
+   "dice_tumor": 0.22783866604091324,
+   "dice_edema": 0.48895392069850563,
+   "dice_total": 0.7533377549832163,
+   "voxel_tumor": [
+    8597,
+    63849
+   ],
+   "voxel_edema": [
+    66182,
+    58885
+   ],
+   "detik": 1.7
+  },
+  {
+   "kasus": "BRATS_471",
+   "dice_tumor": 0.06756545729009422,
+   "dice_edema": 0.7141167296082435,
+   "dice_total": 0.6550092101554255,
+   "voxel_tumor": [
+    3386,
+    73458
+   ],
+   "voxel_edema": [
+    97470,
+    130784
+   ],
+   "detik": 1.7
+  }
+ ]
+}

@@ -280,11 +280,11 @@ function prosesSteps(r, ms) {
     },
     {
       no: 4, judul: "Segmentasi", sub: "Memisahkan tumor dan edema", oleh: ["TR"],
-      teori: "Metode baseline memakai ambang z-score: tumor = T1c dengan z > 3 lalu rongganya diisi (agar inti nekrotik ikut), edema = FLAIR/T2 dengan z > 3 yang menempel pada tumor. Untuk data nyata dipakai mask berlabel BraTS (1 nekrotik, 2 edema, 3/4 menyerap kontras) atau model nnU-Net.",
+      teori: "Metode baseline memakai ambang z-score: wilayah abnormal = FLAIR/T2 dengan z > 1,5 (komponen besar saja, rongga diisi); tumor = T1c dengan z > 1,25 di dalam wilayah itu lalu rongganya diisi (agar inti nekrotik ikut); edema = wilayah abnormal dikurangi tumor. Tanpa FLAIR/T2, tumor = T1c dengan z > 3 dan edema tidak diukur. Ambang dipilih pada 10 kasus BraTS (MSD) dan diuji pada 10 kasus lain; hasilnya tetap perkiraan kasar. Untuk data nyata dipakai mask berlabel BraTS (1 nekrotik, 2 edema, 3/4 menyerap kontras) atau model nnU-Net.",
       langkah: [
         { t: "Ambang tumor di T1c",
           visual: () => P.t1c ? zHist(P.t1c, P.ambang?.tumor_z, "T1c") : tidakAda("Histogram"),
-          side: { title: r.segmentasi.metode === "baseline" ? "Ambang z > 3" : "Mask unggahan", text: r.segmentasi.metode === "baseline" ? "Voxel tumor (oranye) berada jauh di kanan, di atas ambang. Jaringan otak normal (abu-abu) berkumpul di sekitar 0." : "Kasus ini memakai mask berlabel, jadi tidak ada ambang. Grafik menunjukkan di mana voxel tumor berada pada skala z-score.", kv: P.voxel ? [["Voxel tumor", (P.voxel.tumor || 0).toLocaleString("id-ID")]] : [] },
+          side: { title: r.segmentasi.metode === "baseline" ? `Ambang z > ${num(P.ambang?.tumor_z ?? 3, 2)}` : "Mask unggahan", text: r.segmentasi.metode === "baseline" ? "Voxel tumor (oranye) berada jauh di kanan, di atas ambang. Jaringan otak normal (abu-abu) berkumpul di sekitar 0." : "Kasus ini memakai mask berlabel, jadi tidak ada ambang. Grafik menunjukkan di mana voxel tumor berada pada skala z-score.", kv: P.voxel ? [["Voxel tumor", (P.voxel.tumor || 0).toLocaleString("id-ID")]] : [] },
           script: `Di ${T("T1c")}, tumor yang menyerap kontras jauh lebih terang dari otak normal. ${r.segmentasi.metode === "baseline" ? "Kami menandai voxel dengan z-score di atas 3 sebagai tumor, lalu mengisi rongganya." : "Karena kasus ini memakai mask berlabel, grafik ini dipakai untuk memeriksa bahwa label tumor memang berada di nilai terang."}` },
         { t: "Ambang edema",
           visual: () => edSrc ? zHist(edSrc, P.ambang?.edema_z, edSrc.sekuens) : `<div class="empty">Kasus ini tidak memiliki FLAIR atau T2, sehingga edema tidak diukur. Ini wajar pada dataset hipofisis.</div>`,

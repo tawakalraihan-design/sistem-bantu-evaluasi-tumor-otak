@@ -119,7 +119,7 @@ Syarat berkas:
 
 | Metode | Kapan dipakai | Catatan |
 |---|---|---|
-| **Baseline klasik** | Mencoba alur aplikasi | Cepat, tetapi tidak akurat untuk MRI nyata |
+| **Baseline klasik** | Mencoba alur aplikasi | Cepat, hanya perkiraan kasar. Butuh FLAIR/T2 untuk edema. Pada 10 kasus uji BraTS: Dice rerata tumor 0,44, edema 0,61 (lihat `docs/evaluasi/`) |
 | **Mask unggahan** | Data sudah punya label, misalnya BraTS (`*-seg.nii.gz`) atau hasil 3D Slicer | Paling tepat untuk data nyata saat ini |
 | **nnU-Net** | Model nnU-Net terlatih sudah dipasang | Belum aktif sebelum dipasang (lihat Bab 8) |
 
@@ -324,7 +324,7 @@ Rincian lengkap, termasuk memasang nnU-Net, ada di `docs/MENGGANTI-MODEL.md`.
 ### 8.3 Keterbatasan
 
 - Model demo belum dilatih pada data pasien.
-- Segmentasi baseline tidak akurat untuk MRI nyata.
+- Segmentasi baseline hanya perkiraan kasar untuk MRI nyata (Dice rerata tumor 0,44 pada 10 kasus uji BraTS) dan bisa gagal total pada sebagian kasus; selalu periksa overlay. Tumor non-enhancing (misalnya glioma derajat rendah) cenderung terbaca sebagai edema.
 - Lokasi dihitung dari posisi relatif, belum memakai atlas otak.
 - Setiap kelas pada dataset rencana berasal dari sumber berbeda, sehingga model berisiko mengenali sumber data, bukan tumornya.
 - Dataset hipofisis dan sebagian metastasis tidak memiliki FLAIR/T2.

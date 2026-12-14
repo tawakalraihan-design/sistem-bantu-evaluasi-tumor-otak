@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
 
-  const VERSI = "0.3.1-offline";
+  const VERSI = "0.4.0-offline";
   const DISCLAIMER = "Hasil ini berasal dari prototipe penelitian dan bukan diagnosis. Keputusan klinis tetap pada dokter yang berwenang.";
 
   /* =========================== utilitas angka =========================== */
@@ -344,14 +344,38 @@
     return bb;
   }
 
-  function baseline(t1c, flair, d, spacing, zT = 3, zE = 3, minMl = 0.05) {
+  // Sama dengan segmentation._abnormal_region: wilayah hiperintens FLAIR/T2 (tumor + edema)
+  function abnormalRegion(flair, brain, d, zE, voxelMl, minMl, frac) {
+    const N = flair.length, sf = robustStats(flair, brain);
+    let w = new Uint8Array(N);
+    for (let i = 0; i < N; i++) w[i] = brain[i] && (flair[i] - sf.med) / sf.sd > zE ? 1 : 0;
+    w = opening(w, d, 1);
+    const { lab, n } = label(w, d, false);
+    if (n) {
+      const sizes = new Int32Array(n + 1);
+      for (let i = 0; i < N; i++) sizes[lab[i]]++;
+      let mx = 0;
+      for (let k = 1; k <= n; k++) if (sizes[k] > mx) mx = sizes[k];
+      const keep = new Uint8Array(n + 1);
+      for (let k = 1; k <= n; k++) keep[k] = sizes[k] >= frac * mx && sizes[k] * voxelMl >= minMl ? 1 : 0;
+      for (let i = 0; i < N; i++) w[i] = keep[lab[i]];
+    }
+    w = fillHoles(w, d);
+    for (let i = 0; i < N; i++) if (!brain[i]) w[i] = 0;
+    return w;
+  }
+
+  function baseline(t1c, flair, d, spacing, zT = null, zE = 1.5, minMl = 0.05, minRegionMl = 1.0, regionFrac = 0.25) {
     const N = t1c.length;
     const brain = brainMask(t1c, d);
+    const voxelMl = spacing[0] * spacing[1] * spacing[2] / 1000;
+    if (zT == null) zT = flair ? 1.25 : 3.0;
+    const region = flair ? abnormalRegion(flair, brain, d, zE, voxelMl, minRegionMl, regionFrac) : null;
+    const near = region ? dilate(region, d, 2) : null;
     const st = robustStats(t1c, brain);
     let enh = new Uint8Array(N);
-    for (let i = 0; i < N; i++) enh[i] = brain[i] && (t1c[i] - st.med) / st.sd > zT ? 1 : 0;
+    for (let i = 0; i < N; i++) enh[i] = brain[i] && (!near || near[i]) && (t1c[i] - st.med) / st.sd > zT ? 1 : 0;
     enh = opening(enh, d, 1);
-    const voxelMl = spacing[0] * spacing[1] * spacing[2] / 1000;
     const { lab, n } = label(enh, d, true);
     const bb = boundingBoxes(lab, n, d), sizes = new Int32Array(n + 1);
     for (let i = 0; i < N; i++) sizes[lab[i]]++;
@@ -374,20 +398,12 @@
     }
     for (let i = 0; i < N; i++) if (!brain[i]) tumor[i] = 0;
     let edema = null;
-    let note = "Segmentasi baseline klasik (ambang intensitas). Hanya untuk demonstrasi alur, bukan hasil yang akurat.";
-    if (flair) {
-      const sf = robustStats(flair, brain);
-      const cand = new Uint8Array(N);
-      for (let i = 0; i < N; i++) cand[i] = (flair[i] - sf.med) / sf.sd > zE && brain[i] && !tumor[i] ? 1 : 0;
-      const near = dilate(tumor, d, 3);
-      const L = label(cand, d, false);
-      const keep = new Uint8Array(L.n + 1);
-      for (let i = 0; i < N; i++) if (near[i] && cand[i]) keep[L.lab[i]] = 1;
-      keep[0] = 0;
+    let note = "Segmentasi baseline klasik (ambang intensitas). Perkiraan kasar, bukan pengganti segmentasi ahli atau model terlatih.";
+    if (region) {
       edema = new Uint8Array(N);
-      for (let i = 0; i < N; i++) edema[i] = keep[L.lab[i]];
+      for (let i = 0; i < N; i++) edema[i] = region[i] && !tumor[i] ? 1 : 0;
     } else note += " Edema tidak diukur karena FLAIR/T2 tidak tersedia.";
-    return { brain, tumor, edema, method: "baseline", note, ambang: { tumor_z: zT, edema_z: zE } };
+    return { brain, tumor, edema, method: "baseline", note, ambang: { tumor_z: zT, edema_z: flair ? zE : null } };
   }
 
   function fromMask(mask, t1c, d, convention = "brats") {
