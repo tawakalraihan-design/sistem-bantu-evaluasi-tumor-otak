@@ -22,6 +22,7 @@ const ICON = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   ruler: '<path d="m3 17 14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   download: '<path d="M12 4v12m-5-5 5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  play: '<rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5v5l4-2.5z" fill="currentColor"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   guide: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
 };
@@ -83,6 +84,7 @@ function renderNav(route) {
     ["#/", "home", "Beranda", route === ""],
     ["#/analisis", "scan", "Analisis Baru", route.startsWith("analisis")],
     ["#/riwayat", "list", "Riwayat Kasus", route.startsWith("riwayat") || route.startsWith("kasus"), S.cases.length],
+    ["#/proses", "play", "Mode Presentasi", route.startsWith("proses")],
     ["#/panduan", "book", "Panduan", route.startsWith("panduan")],
   ];
   $("#nav").innerHTML = items.map(([h, i, l, on, badge]) =>
@@ -469,6 +471,8 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
         <div class="ready"><div class="ring" style="--p:${Math.round((p.keyakinan || 0) * 100)}" data-label="${p.keyakinan != null ? pct(p.keyakinan) : "–"}"></div>
           <div><small>Perkiraan jenis</small><b>${esc(p.nama || "–")}</b><small>${p.kelas === "lainnya" ? "di bawah ambang keyakinan" : "keyakinan model"}</small></div></div>
       </section>
+      <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn primary" href="#/proses/${esc(r.id)}/1">${ico("play")} Presentasikan alur proses 1–10</a>
+        <span class="muted" style="align-self:center;font-size:.88rem">Tampilan langkah demi langkah dengan grafik dan naskah presenter, seperti EMG Squat Lab.</span></div>
       ${disclaimer()}
       ${kasusGuide()}
       <div class="detail-grid">
@@ -493,6 +497,7 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
             return `<div class="contrib${k.kosong ? " empty-f" : ""}"><div><div class="nm">${esc(k.label)} <span class="val">${k.kosong ? "· tidak tersedia" : `· ${num(k.nilai, 2)} ${esc(k.satuan)}`}</span></div><div class="ex">${esc(k.penjelasan)}</div></div>
               <div class="dbar"><i class="${k.delta >= 0 ? "pos" : "neg"}" style="width:${w}%"></i></div><span class="dv">${k.kosong ? "–" : (k.delta >= 0 ? "+" : "") + Math.round(k.delta * 100) + "%"}</span></div>`;
           }).join("") || `<div class="empty">Tidak ada lesi, jadi tidak ada fitur yang dinilai.</div>`}</div>
+          <div id="rangeBox"></div>
         </div>
         <aside class="detail-side">
           <div class="card panel"><h3>Prediksi jenis tumor</h3>
@@ -515,6 +520,19 @@ route(/^kasus\/([^/]+)$/, async (v, id) => {
       </div>
     </div>`;
     drawViewer();
+    drawRanges();
+  };
+
+  let modelStats = null;
+  const drawRanges = async () => {
+    const box = $("#rangeBox", v);
+    if (!box || !window.prosesCharts || !(r.kontribusi || []).length) return;
+    if (!modelStats) { try { modelStats = await api("/api/model-stats"); } catch (e) { return; } }
+    if (!modelStats.persentil) return;
+    const top = (r.kontribusi || []).filter((k) => !k.kosong).slice(0, 4);
+    box.innerHTML = `<div class="section-head" style="margin-top:8px"><div><h2>Posisi kasus dibanding tiap kelas</h2><span class="sub">Rentang nilai fitur di data latih (garis 10–90%, kotak 25–75%, garis tebal median). Garis putus-putus = kasus ini.</span></div></div>
+      <div class="card panel"><div class="range-grid">${top.map((k) => window.prosesCharts.svgRange(k.label, k.satuan,
+        Object.fromEntries(Object.entries(modelStats.persentil).map(([c, val]) => [c, val[k.fitur]])), k.nilai, S.info?.kelas || {})).join("")}</div></div>`;
   };
 
   const drawViewer = () => {

@@ -130,12 +130,27 @@ async def slice_png(request: Request):
         vols = store.volumes(cid)
     except KeyError:
         return err("Kasus tidak ditemukan.", 404)
-    if layer not in vols:
-        return err("Layer tidak tersedia.", 404)
+    if layer == "depth":
+        if "brain" not in vols:
+            return err("Analisis ulang kasus ini untuk melihat peta kedalaman.", 404)
+        if "_depth" not in vols:
+            from scipy import ndimage as ndi
+            sp = store.result(cid)["spacing_mm"]
+            vols["_depth"] = ndi.distance_transform_edt(vols["brain"] > 0, sampling=sp).astype("float32")
+            vols["_depth_max"] = float(vols["_depth"].max())
+    elif layer not in vols:
+        return err("Layer tidak tersedia. Analisis ulang kasus ini dengan versi terbaru.", 404)
     ax = render.AXES[axis]
     raw = q.get("i", "")
     idx = int(raw) if raw.lstrip("-").isdigit() else vols[layer].shape[ax] // 2
-    data = render.png_label(vols[layer], axis, idx) if layer == "label" else render.png_gray(vols[layer], axis, idx)
+    if layer == "label":
+        data = render.png_label(vols[layer], axis, idx)
+    elif layer == "brain":
+        data = render.png_mask(vols[layer], axis, idx)
+    elif layer == "depth":
+        data = render.png_depth(vols["_depth"], axis, idx, vols["_depth_max"])
+    else:
+        data = render.png_gray(vols[layer], axis, idx)
     return Response(data, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
 
 
@@ -188,6 +203,12 @@ async def export(request: Request):
                     headers={"Content-Disposition": f'attachment; filename="{cid}.csv"'})
 
 
+async def model_stats(request: Request):
+    m = classifier.load_model(MODELS)
+    return JSONResponse({"sumber": m.source, "persentil": getattr(m, "class_stats", None),
+                         "fitur": FEATURES, "kelas": classifier.KELAS})
+
+
 async def panduan(request: Request):
     f = ROOT / "docs" / "PANDUAN-PENGGUNAAN.md"
     if not f.exists():
@@ -216,6 +237,7 @@ routes = [
     Route("/api/cases/{cid}/export.{fmt:str}", export),
     Route("/api/settings", settings, methods=["GET", "POST"]),
     Route("/api/panduan", panduan),
+    Route("/api/model-stats", model_stats),
     Mount("/", StaticFiles(directory=str(WEB), html=True)),
 ]
 

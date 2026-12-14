@@ -33,6 +33,38 @@ def png_gray(vol: np.ndarray, axis: str, index: int) -> bytes:
     return buf.getvalue()
 
 
+# Peta warna sederhana (gelap -> teal -> kuning) untuk peta kedalaman
+_STOPS = np.array([[20, 30, 60], [11, 138, 125], [130, 200, 120], [255, 220, 90]], float)
+
+
+def _cmap(t: np.ndarray) -> np.ndarray:
+    t = np.clip(t, 0, 1) * (len(_STOPS) - 1)
+    i = np.minimum(t.astype(int), len(_STOPS) - 2)
+    f = (t - i)[..., None]
+    return (_STOPS[i] * (1 - f) + _STOPS[i + 1] * f).astype(np.uint8)
+
+
+def png_mask(mask: np.ndarray, axis: str, index: int, color=(47, 193, 176)) -> bytes:
+    sl = plane(mask, axis, index) > 0
+    rgba = np.zeros(sl.shape + (4,), np.uint8)
+    rgba[sl, :3] = color
+    rgba[sl, 3] = 255
+    buf = io.BytesIO()
+    Image.fromarray(rgba, "RGBA").save(buf, "PNG")
+    return buf.getvalue()
+
+
+def png_depth(depth: np.ndarray, axis: str, index: int, vmax: float) -> bytes:
+    sl = plane(depth, axis, index)
+    rgba = np.zeros(sl.shape + (4,), np.uint8)
+    inside = sl > 0
+    rgba[inside, :3] = _cmap(sl[inside] / max(vmax, 1e-6))
+    rgba[inside, 3] = 255
+    buf = io.BytesIO()
+    Image.fromarray(rgba, "RGBA").save(buf, "PNG")
+    return buf.getvalue()
+
+
 def png_label(label: np.ndarray, axis: str, index: int) -> bytes:
     sl = plane(label, axis, index)
     rgba = np.zeros(sl.shape + (4,), np.uint8)

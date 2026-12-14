@@ -58,7 +58,8 @@ Aplikasi ini membantu mengevaluasi tumor otak dari MRI. Aplikasi mengukur tumor 
 | Menu **Beranda** | Kiri atas | Ringkasan, alur kerja, dan kasus terbaru |
 | Menu **Analisis Baru** | Kiri | Mengunggah MRI dan menjalankan analisis |
 | Menu **Riwayat Kasus** | Kiri | Daftar semua kasus yang sudah dianalisis |
-| Menu **Panduan & Metode** | Kiri | Panduan ini |
+| Menu **Mode Presentasi** | Kiri | Alur proses 1–10 dengan grafik dan naskah presenter (Bab 4.7) |
+| Menu **Panduan** | Kiri | Panduan ini |
 | Menu **Pengaturan** | Kiri bawah | Tema, ukuran huruf, ambang keyakinan, kotak panduan |
 | Kotak pencarian | Atas | Mencari kasus berdasarkan nama atau jenis tumor. Pintasan: `Ctrl + K` |
 | Tombol **Analisis baru** | Kanan atas | Jalan pintas ke halaman Analisis Baru |
@@ -196,6 +197,24 @@ Setiap baris menunjukkan satu fitur, nilainya, dan pengaruhnya terhadap kelas te
 | Baris pudar, *tidak tersedia* | Fitur tidak dapat dihitung, misalnya edema tanpa FLAIR |
 
 Angka persen adalah perubahan peluang bila fitur itu diganti nilai tengah data latih. Ini penjelasan sederhana, bukan bukti sebab-akibat.
+
+### 4.6 Posisi kasus dibanding tiap kelas
+
+Di bawah daftar fitur ada grafik rentang. Setiap baris adalah satu jenis tumor: garis tipis = 10–90% data latih, kotak = 25–75%, garis tebal = median. Garis putus-putus adalah nilai kasus ini. Kelas yang kotaknya dilewati garis itu adalah kelas yang paling cocok untuk fitur tersebut.
+
+### 4.7 Mode presentasi alur proses 1–10
+
+Klik **Presentasikan alur proses 1–10** di atas halaman hasil, atau menu **Mode Presentasi** di kiri. Mode ini menampilkan cara kerja sistem langkah demi langkah memakai kasus yang sedang dibuka, cocok untuk presentasi kelompok.
+
+| Bagian | Fungsi |
+|---|---|
+| Baris tab 1–10 | Proses: Pengantar, Data MRI, Praproses, Segmentasi, Ekstraksi fitur, Midline shift, Klasifikasi tahap 1, Klasifikasi tahap 2, Penjelasan fitur, Kesimpulan. Nama di bawahnya = presenter |
+| Panel gelap **PROSES N** | Sub-langkah (lingkaran bernomor), grafik di kiri, dan kartu penjelasan berisi angka kunci di kanan |
+| Kotak hijau **YANG SAYA JELASKAN** | Naskah presenter untuk sub-langkah itu, beserta langkah berikutnya |
+| **Maju ▶ / ◀ Mundur** atau tombol panah `→` `←` | Berpindah sub-langkah, lalu ke proses berikutnya |
+| **Dasar teori** | Menampilkan teori dan rumus singkat untuk proses itu |
+| **? Istilah** | Daftar istilah. Kata bergaris titik-titik di naskah dapat diarahkan kursor untuk melihat artinya |
+| Pilihan kasus | Mengganti kasus yang dipresentasikan |
 
 > [!TIP]
 > **Langkah berikutnya:** ukur midline shift agar prediksi memakai seluruh fitur (Bab 5).

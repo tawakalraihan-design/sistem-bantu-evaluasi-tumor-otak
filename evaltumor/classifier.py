@@ -80,6 +80,18 @@ def synthetic_features(n_per_class: int = 400, seed: int = 7, label_noise: float
     return np.array(rows, float), labels
 
 
+def class_stats(X, y) -> dict:
+    """Persentil 10/25/50/75/90 tiap fitur per kelas, untuk grafik sebaran di mode presentasi."""
+    out = {}
+    for k in KELAS:
+        sub = X[np.asarray(y) == k]
+        out[k] = {}
+        for i, f in enumerate(FEATURES):
+            v = sub[:, i][np.isfinite(sub[:, i])]
+            out[k][f] = [float(q) for q in np.percentile(v, [10, 25, 50, 75, 90])] if v.size else None
+    return out
+
+
 @dataclass
 class TwoStageModel:
     stage1: HistGradientBoostingClassifier
@@ -101,7 +113,9 @@ class TwoStageModel:
                                             min_samples_leaf=30, l2_regularization=1.0,
                                             class_weight="balanced", random_state=0).fit(X[prim], y[prim])
         med = np.nanmedian(X, axis=0)
-        return cls(s1, s2, med, source, description)
+        m = cls(s1, s2, med, source, description)
+        m.class_stats = class_stats(X, y)
+        return m
 
     def proba(self, x: np.ndarray) -> dict:
         x = np.asarray(x, float).reshape(1, -1)

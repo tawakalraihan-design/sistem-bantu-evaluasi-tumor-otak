@@ -4,6 +4,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Belum dirilis]
 
+## [0.3.0] - 2026-12-14
+### Ditambahkan
+- Mode presentasi alur proses 1–10 (diadaptasi dari pola EMG Squat Lab): tab per proses dengan presenter, panel PROSES N dengan sub-langkah, grafik per langkah, kartu penjelasan, kotak hijau "Yang saya jelaskan", navigasi Maju/Mundur dan tombol panah, Dasar teori, dan glosarium Istilah.
+- Grafik baru: histogram intensitas mentah dan z-score per jaringan dengan garis ambang, mask otak, peta kedalaman (distance transform), skema lokasi lesi dan sella, diagram dua tahap, batang peluang, dan rentang fitur per kelas.
+- Grafik "Posisi kasus dibanding tiap kelas" di halaman hasil.
+- `extract_features.py` mengenali dataset hipofisis (folder datar) dan punya mode `--cek`.
+
 ## [0.2.0] - 2026-12-14
 ### Ditambahkan
 - Kotak hijau panduan di setiap halaman (Beranda, Analisis Baru, Hasil kasus, Riwayat). Kotak ini menunjukkan langkah yang sedang dikerjakan, langkah yang sudah selesai, dan apa yang terjadi setelah setiap langkah.

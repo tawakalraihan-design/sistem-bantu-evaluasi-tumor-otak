@@ -96,6 +96,38 @@ def _to_uint8(img: np.ndarray, brain: np.ndarray) -> np.ndarray:
     return out.astype(np.uint8)
 
 
+def _hist(values, lo, hi, bins=60):
+    c, e = np.histogram(values, bins=bins, range=(lo, hi))
+    return c.astype(int).tolist(), e
+
+
+def proses_data(img: np.ndarray, seg, name: str) -> dict:
+    """Histogram intensitas mentah dan z-score di dalam otak, dipisah per jaringan."""
+    b = seg.brain
+    v = img[b]
+    if v.size == 0:
+        return {}
+    lo, hi = np.percentile(v, [0.2, 99.8])
+    raw, e_raw = _hist(v, lo, hi)
+    med = float(np.median(v))
+    q1, q3 = np.percentile(v, [25, 75])
+    sd = max(float(q3 - q1) / 1.349, 1e-6)
+    z = (img - med) / sd
+    zlo, zhi = -4.0, max(8.0, float(np.percentile(z[b], 99.9)))
+    tumor = seg.tumor & b
+    edema = (seg.edema & b) if seg.edema is not None else np.zeros_like(b)
+    other = b & ~tumor & ~edema
+    c_o, e_z = _hist(z[other], zlo, zhi)
+    c_t, _ = _hist(z[tumor], zlo, zhi)
+    c_e, _ = _hist(z[edema], zlo, zhi)
+    return {
+        "sekuens": name,
+        "raw": {"tepi": [round(float(x), 2) for x in e_raw], "jumlah": raw,
+                "median": round(med, 2), "sd_iqr": round(sd, 2)},
+        "z": {"tepi": [round(float(x), 3) for x in e_z], "otak": c_o, "tumor": c_t, "edema": c_e},
+    }
+
+
 def summarize(feat: dict, info: dict, pred: dict) -> str:
     n = int(feat.get("jumlah_lesi") or 0)
     if n == 0:
@@ -154,7 +186,13 @@ def analyze(store: Store, models_dir: Path, *, name: str, t1c_path: Path,
     if seg.edema is not None:
         label[seg.edema] = 2
     label[seg.tumor] = 1
-    vols = {"t1c": _to_uint8(t1c.data, seg.brain), "label": label}
+    vols = {"t1c": _to_uint8(t1c.data, seg.brain), "label": label, "brain": seg.brain.astype(np.uint8)}
+    proses = {"t1c": proses_data(t1c.data, seg, "T1c"),
+              "voxel": {"otak": int(seg.brain.sum()), "tumor": int(seg.tumor.sum()),
+                        "edema": int(seg.edema.sum()) if seg.edema is not None else None},
+              "ambang": seg.ambang}
+    if edema_src is not None:
+        proses["edema_src"] = proses_data(edema_src.data, seg, "FLAIR" if flair is not None else "T2")
     if flair is not None:
         vols["flair"] = _to_uint8(flair.data, seg.brain)
     if t2 is not None:
@@ -174,6 +212,7 @@ def analyze(store: Store, models_dir: Path, *, name: str, t1c_path: Path,
         "fitur": features.to_jsonable(ext["fitur"]),
         "info": ext["info"],
         "midline": None,
+        "proses": proses,
         "catatan": notes,
         "disclaimer": DISCLAIMER,
     }

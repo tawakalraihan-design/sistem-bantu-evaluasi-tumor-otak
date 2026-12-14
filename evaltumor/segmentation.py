@@ -30,6 +30,7 @@ class Segmentation:
     edema: Optional[np.ndarray]  # bool, None bila tidak dapat ditentukan
     method: str
     note: str = ""
+    ambang: Optional[dict] = None  # ambang z-score yang dipakai (hanya baseline)
 
 
 def _largest_component(mask: np.ndarray) -> np.ndarray:
@@ -110,7 +111,7 @@ def baseline(t1c: np.ndarray, flair: Optional[np.ndarray] = None, spacing=(1, 1,
         edema = np.isin(lab, keep)
     else:
         note += " Edema tidak diukur karena FLAIR/T2 tidak tersedia."
-    return Segmentation(brain, tumor, edema, "baseline", note)
+    return Segmentation(brain, tumor, edema, "baseline", note, {"tumor_z": z_tumor, "edema_z": z_edema})
 
 
 def from_mask(mask: np.ndarray, t1c: np.ndarray, convention: str = "brats") -> Segmentation:

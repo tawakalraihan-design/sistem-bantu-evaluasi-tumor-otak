@@ -23,12 +23,15 @@ Dikembangkan untuk proyek kelompok mata kuliah Pembelajaran Mesin untuk Data Med
 - **Penjelasan per kasus**: fitur mana yang paling menaikkan atau menurunkan peluang kelas teratas.
 - **Penampil irisan** aksial, koronal, dan sagital dengan overlay tumor dan edema.
 - **Riwayat kasus**, catatan telaah, ekspor JSON/CSV, dan cetak ke PDF.
+- **Mode presentasi alur proses 1–10**: grafik tiap langkah (histogram, peta kedalaman, skema lokasi, diagram dua tahap, rentang fitur per kelas) dan naskah presenter.
 - **Panduan bawaan**: kotak hijau langkah demi langkah di setiap halaman dan panduan lengkap per bab ([docs/PANDUAN-PENGGUNAAN.md](docs/PANDUAN-PENGGUNAAN.md)).
 - Berjalan **lokal** di laptop, tanpa internet. Tema terang/gelap.
 
 | Hasil kasus | Fitur dan prediksi |
 |---|---|
 | ![Hasil kasus](docs/screenshots/hasil-kasus.png) | ![Fitur dan prediksi](docs/screenshots/fitur-dan-prediksi.png) |
+
+![Mode presentasi](docs/screenshots/mode-presentasi.png)
 
 ## Memasang dan menjalankan
 
